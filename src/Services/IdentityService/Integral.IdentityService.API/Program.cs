@@ -1,6 +1,7 @@
 using Serilog;
 using Serilog.Events;
 using Integral.IdentityService.API.Middlewares;
+using Integral.IdentityService.Infrastructure.Configurations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,9 @@ builder.Host.UseSerilog((context, configuration) =>
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+
+builder.Services.AddInfrastructure(
+    builder.Configuration);
 
 var app = builder.Build();
 
