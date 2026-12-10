@@ -7,4 +7,7 @@
     <Project Path="src/Services/IdentityService/Integral.IdentityService.Domain/Integral.IdentityService.Domain.csproj" />
     <Project Path="src/Services/IdentityService/Integral.IdentityService.Infrastructure/Integral.IdentityService.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Integral.Contracts/Integral.Contracts.csproj" />
+  </Folder>
 </Solution>
