@@ -22,6 +22,139 @@ namespace Integral.IdentityService.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("permissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "employees.view",
+                            Description = "View employees"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "employees.manage",
+                            Description = "Manage employees"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "expenses.submit",
+                            Description = "Submit expenses"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "expenses.approve.manager",
+                            Description = "Manager expense approval"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "expenses.approve.finance",
+                            Description = "Finance expense approval"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Code = "roles.manage",
+                            Description = "Manage roles and permissions"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Code = "audit.view",
+                            Description = "View audit logs"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Code = "users.manage",
+                            Description = "Manage organization users"
+                        });
+                });
+
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Plan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MaxEmployees")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxUsers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("plans", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            MaxEmployees = 25,
+                            MaxUsers = 10,
+                            Name = "Basic",
+                            Price = 0m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            MaxEmployees = 100,
+                            MaxUsers = 50,
+                            Name = "Professional",
+                            Price = 999m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            MaxEmployees = 1000,
+                            MaxUsers = 500,
+                            Name = "Enterprise",
+                            Price = 4999m
+                        });
+                });
+
             modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -50,6 +183,24 @@ namespace Integral.IdentityService.Infrastructure.Persistence.Migrations
                     b.ToTable("roles", (string)null);
                 });
 
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("role_permissions", (string)null);
+                });
+
             modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -67,6 +218,9 @@ namespace Integral.IdentityService.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int>("PlanId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -76,6 +230,8 @@ namespace Integral.IdentityService.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -153,6 +309,37 @@ namespace Integral.IdentityService.Infrastructure.Persistence.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("Integral.IdentityService.Domain.Entities.Permission", "Permission")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Integral.IdentityService.Domain.Entities.Role", "Role")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("TenantId", "RoleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Tenant", b =>
+                {
+                    b.HasOne("Integral.IdentityService.Domain.Entities.Plan", "Plan")
+                        .WithMany("Tenants")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
             modelBuilder.Entity("Integral.IdentityService.Domain.Entities.User", b =>
                 {
                     b.HasOne("Integral.IdentityService.Domain.Entities.Tenant", "Tenant")
@@ -185,8 +372,20 @@ namespace Integral.IdentityService.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Permission", b =>
+                {
+                    b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Plan", b =>
+                {
+                    b.Navigation("Tenants");
+                });
+
             modelBuilder.Entity("Integral.IdentityService.Domain.Entities.Role", b =>
                 {
+                    b.Navigation("RolePermissions");
+
                     b.Navigation("UserRoles");
                 });
 

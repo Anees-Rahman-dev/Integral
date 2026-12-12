@@ -2,6 +2,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Integral.IdentityService.Application.Interfaces;
+using Integral.IdentityService.Infrastructure.Security;
+using Integral.IdentityService.Infrastructure.Services;
 
 namespace Integral.IdentityService.Infrastructure.Configurations
 {
@@ -18,6 +21,10 @@ namespace Integral.IdentityService.Infrastructure.Configurations
 
             services.AddDbContext<IdentityDbContext>(options =>
                 options.UseNpgsql(connectionString));
+
+            services.AddScoped<IPasswordHasher, PasswordHasherService>();
+
+            services.AddScoped<IOrganizationRegistrationService, OrganizationRegistrationService>();
 
             return services;
         }

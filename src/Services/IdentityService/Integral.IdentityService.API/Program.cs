@@ -2,6 +2,9 @@ using Serilog;
 using Serilog.Events;
 using Integral.IdentityService.API.Middlewares;
 using Integral.IdentityService.Infrastructure.Configurations;
+using FluentValidation;
+using Integral.IdentityService.Application.Validators;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +32,8 @@ builder.Services.AddHealthChecks();
 
 builder.Services.AddInfrastructure(
     builder.Configuration);
+
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterOrganizationRequestValidator>();
 
 var app = builder.Build();
 

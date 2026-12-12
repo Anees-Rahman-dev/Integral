@@ -22,6 +22,13 @@ namespace Integral.IdentityService.Infrastructure.Persistence
 
         public DbSet<UserRole> UserRoles => Set<UserRole>();
 
+        public DbSet<Plan> Plans => Set<Plan>();
+
+        public DbSet<Permission> Permissions => Set<Permission>();
+
+        public DbSet<RolePermission> RolePermissions
+            => Set<RolePermission>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {

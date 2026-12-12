@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Integral.IdentityService.Application.Exceptions;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Integral.IdentityService.API.Middlewares
 {
@@ -7,8 +8,9 @@ namespace Integral.IdentityService.API.Middlewares
         // Represents the next component in the HTTP request pipeline.
         private readonly RequestDelegate _next;
 
-        // Used to log exceptions and error details.
-        private readonly ILogger<GlobalExceptionHandlingMiddleware> _logger;
+        // Used to record errors and warnings for debugging and monitoring.
+        private readonly ILogger<GlobalExceptionHandlingMiddleware>
+            _logger;
 
         public GlobalExceptionHandlingMiddleware(
             RequestDelegate next,
@@ -18,65 +20,94 @@ namespace Integral.IdentityService.API.Middlewares
             _logger = logger;
         }
 
-        // ASP.NET Core calls InvokeAsync when a request reaches this middleware.
-        // HttpContext contains the current HTTP request and response information.
+        // Automatically called when an HTTP request reaches this middleware.
         public async Task InvokeAsync(HttpContext context)
         {
             try
             {
-                // Passes the request to the next component in the pipeline.
+                // Passes the request to the next middleware or controller.
                 await _next(context);
             }
-
-            // Handles cancellation when the client disconnects or cancels the request.
-            // Request cancellation should not be treated as an internal server error.
             catch (OperationCanceledException)
                 when (context.RequestAborted.IsCancellationRequested)
             {
+                // Client cancelled the request.
+                // Prevents treating request cancellation as a server error.
                 throw;
             }
             catch (Exception ex)
             {
-                // Logs exception details and stack trace.
-                // TraceIdentifier helps identify the request that caused the error.
-                _logger.LogError(
-                    ex,
-                    "Unhandled exception occurred. TraceId: {TraceId}",
-                    context.TraceIdentifier);
-
                 // If the response has already started, we cannot safely
-                // replace its status code, headers or body.
+                // replace its headers or status code.
                 if (context.Response.HasStarted)
                 {
                     throw;
                 }
 
-                // Clears the existing response before creating an error response.
-                context.Response.Clear();
-
-                // ProblemDetails provides a standardized HTTP error response.
-                // A generic error message prevents exposing sensitive internal details.
-                var problemDetails = new ProblemDetails
+                // Maps application exceptions to appropriate HTTP status codes.
+                var statusCode = ex switch
                 {
-                    Status = StatusCodes.Status500InternalServerError,
-                    Title = "Internal Server Error",
-                    Detail = "An unexpected error occurred.",
-                    Instance = context.Request.Path
+                    ConflictException =>
+                        StatusCodes.Status409Conflict,
+
+                    NotFoundException =>
+                        StatusCodes.Status404NotFound,
+
+                    _ => StatusCodes.Status500InternalServerError
                 };
 
-                // Adds the request's unique trace ID to the error response
-                // so developers can match client errors with server logs.
+                // Unexpected server errors are logged as errors,
+                // while expected application failures are logged as warnings.
+                if (statusCode == 500)
+                {
+                    _logger.LogError(
+                        ex,
+                        "Unhandled exception. TraceId: {TraceId}",
+                        context.TraceIdentifier);
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "Request failed with status {StatusCode}. TraceId: {TraceId}",
+                        statusCode,
+                        context.TraceIdentifier);
+                }
+
+                // ProblemDetails provides a standardized structure
+                // for returning API error responses.
+                var problemDetails = new ProblemDetails
+                {
+                    Status = statusCode,
+
+                    Title = statusCode switch
+                    {
+                        409 => "Conflict",
+                        404 => "Resource not found",
+                        _ => "Internal server error"
+                    },
+
+                    // Hides internal server error details from the client
+                    // to prevent exposing sensitive implementation information.
+                    Detail = statusCode == 500
+                        ? "An unexpected error occurred."
+                        : ex.Message,
+
+                    // Identifies the endpoint where the error occurred.
+                    Instance = context.Request.Path.Value
+                };
+
+                // Helps developers identify the failed request
+                // and find its corresponding logs.
                 problemDetails.Extensions["traceId"] =
                     context.TraceIdentifier;
 
-                problemDetails.Extensions["correlationId"] =
-                    context.Items["CorrelationId"];
+                // Clears the existing response before returning
+                // the standardized error response.
+                context.Response.Clear();
+                context.Response.StatusCode = statusCode;
 
-                context.Response.StatusCode =
-                    StatusCodes.Status500InternalServerError;
-
-                // Serializes ProblemDetails into JSON and sends it to the client.
-                // RequestAborted allows writing to be cancelled if the client disconnects.
+                // Returns the error as standardized JSON.
+                // RequestAborted allows writing to stop if the client disconnects.
                 await context.Response.WriteAsJsonAsync(
                     problemDetails,
                     options: null,

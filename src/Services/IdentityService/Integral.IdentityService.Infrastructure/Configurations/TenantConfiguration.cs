@@ -25,6 +25,11 @@ namespace Integral.IdentityService.Infrastructure.Configurations
 
             builder.HasIndex(t => t.Slug)
                 .IsUnique();
+
+            builder.HasOne(x => x.Plan)
+                .WithMany(x => x.Tenants)
+                .HasForeignKey(x => x.PlanId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
