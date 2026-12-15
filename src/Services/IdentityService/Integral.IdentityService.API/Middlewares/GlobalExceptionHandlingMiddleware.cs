@@ -47,6 +47,9 @@ namespace Integral.IdentityService.API.Middlewares
                 // Maps application exceptions to appropriate HTTP status codes.
                 var statusCode = ex switch
                 {
+                    InvalidCredentialsException =>
+                        StatusCodes.Status401Unauthorized,
+
                     ConflictException =>
                         StatusCodes.Status409Conflict,
 
@@ -78,9 +81,9 @@ namespace Integral.IdentityService.API.Middlewares
                 var problemDetails = new ProblemDetails
                 {
                     Status = statusCode,
-
                     Title = statusCode switch
                     {
+                        401 => "Unauthorized",
                         409 => "Conflict",
                         404 => "Resource not found",
                         _ => "Internal server error"
@@ -88,9 +91,13 @@ namespace Integral.IdentityService.API.Middlewares
 
                     // Hides internal server error details from the client
                     // to prevent exposing sensitive implementation information.
-                    Detail = statusCode == 500
-                        ? "An unexpected error occurred."
-                        : ex.Message,
+
+                    Detail = statusCode switch
+                    {
+                        500 => "An unexpected error occurred.",
+                        401 => "Invalid organization or credentials.",
+                        _ => ex.Message
+                    },
 
                     // Identifies the endpoint where the error occurred.
                     Instance = context.Request.Path.Value
@@ -105,6 +112,11 @@ namespace Integral.IdentityService.API.Middlewares
                 // the standardized error response.
                 context.Response.Clear();
                 context.Response.StatusCode = statusCode;
+
+                if (statusCode == StatusCodes.Status401Unauthorized)
+                {
+                    context.Response.Headers["WWW-Authenticate"] = "Bearer";
+                }
 
                 // Returns the error as standardized JSON.
                 // RequestAborted allows writing to stop if the client disconnects.

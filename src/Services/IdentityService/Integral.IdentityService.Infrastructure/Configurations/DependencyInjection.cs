@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Integral.IdentityService.Application.Settings;
 using Integral.IdentityService.Application.Interfaces;
 using Integral.IdentityService.Infrastructure.Security;
 using Integral.IdentityService.Infrastructure.Services;
@@ -25,6 +26,33 @@ namespace Integral.IdentityService.Infrastructure.Configurations
             services.AddScoped<IPasswordHasher, PasswordHasherService>();
 
             services.AddScoped<IOrganizationRegistrationService, OrganizationRegistrationService>();
+
+            services.AddOptions<JwtSettings>()
+           .Bind(configuration.GetSection(JwtSettings.SectionName))
+           .Validate(settings =>
+           !string.IsNullOrWhiteSpace(settings.Issuer) &&
+           !string.IsNullOrWhiteSpace(settings.Audience),
+           "JWT issuer and audience are required.")
+           .Validate(settings =>
+    {
+        try
+        {
+            return Convert.FromBase64String(
+                settings.SecretKey).Length >= 32;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    },     "JWT signing key must contain at least 32 random bytes.")
+           .Validate(settings =>
+            settings.AccessTokenExpirationMinutes > 0,
+            "JWT expiration must be greater than zero.")
+            .ValidateOnStart();
+
+            services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+            services.AddScoped<IAuthenticationService, AuthenticationService>();
 
             return services;
         }
