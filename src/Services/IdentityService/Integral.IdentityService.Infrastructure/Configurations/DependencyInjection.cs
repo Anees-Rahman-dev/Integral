@@ -7,6 +7,7 @@ using Integral.IdentityService.Application.Interfaces;
 using Integral.IdentityService.Infrastructure.Security;
 using Integral.IdentityService.Infrastructure.Services;
 
+
 namespace Integral.IdentityService.Infrastructure.Configurations
 {
     public static class DependencyInjection
@@ -54,6 +55,7 @@ namespace Integral.IdentityService.Infrastructure.Configurations
 
             services.AddScoped<IAuthenticationService, AuthenticationService>();
 
+            services.AddScoped<IRefreshTokenService, RefreshTokenService>();
             return services;
         }
     }

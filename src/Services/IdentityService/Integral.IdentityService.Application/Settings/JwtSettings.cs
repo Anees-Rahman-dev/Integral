@@ -16,5 +16,8 @@ namespace Integral.IdentityService.Application.Settings
         //Used to sign and validate tokens
         public int AccessTokenExpirationMinutes { get; set; } = 15;
         //How long a token remains valid
+        public int RefreshTokenExpirationDays { get; set; } = 7;
+        public int SessionExpirationDays { get; set; } = 7;
+        //The session expiration ensures that continuously refreshing a token cannot keep a user logged in forever.
     }
 }

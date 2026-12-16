@@ -21,5 +21,8 @@ namespace Integral.IdentityService.Domain.Entities
 
         public ICollection<UserRole> UserRoles { get; set; }
             = new List<UserRole>();
+
+        public ICollection<RefreshToken> RefreshTokens { get; set; }
+            = new List<RefreshToken>(); //This establishes a one-to-many relationship between a user and refresh tokens.
     }
 }

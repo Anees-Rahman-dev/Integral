@@ -50,6 +50,9 @@ namespace Integral.IdentityService.API.Middlewares
                     InvalidCredentialsException =>
                         StatusCodes.Status401Unauthorized,
 
+                    InvalidRefreshTokenException =>
+                        StatusCodes.Status401Unauthorized,
+
                     ConflictException =>
                         StatusCodes.Status409Conflict,
 
@@ -95,7 +98,7 @@ namespace Integral.IdentityService.API.Middlewares
                     Detail = statusCode switch
                     {
                         500 => "An unexpected error occurred.",
-                        401 => "Invalid organization or credentials.",
+                        401 => ex.Message,
                         _ => ex.Message
                     },
 

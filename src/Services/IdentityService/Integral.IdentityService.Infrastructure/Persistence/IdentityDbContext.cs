@@ -29,6 +29,9 @@ namespace Integral.IdentityService.Infrastructure.Persistence
         public DbSet<RolePermission> RolePermissions
             => Set<RolePermission>();
 
+        public DbSet<RefreshToken> RefreshTokens
+            => Set<RefreshToken>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {

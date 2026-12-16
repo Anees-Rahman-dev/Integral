@@ -21,6 +21,14 @@ namespace Integral.IdentityService.Application.DTOs
 
         public DateTime ExpiresAtUtc { get; set; }
 
+        public string RefreshToken { get; set; } = string.Empty;
+        //Obtain a new access token without logging in again.
+        public DateTime RefreshTokenExpiresAtUtc { get; set; }
+        ///When the refresh token becomes invalid.
+        public Guid SessionId { get; set; }
+        //Unique identifier for the login session.
+        public DateTime SessionExpiresAtUtc { get; set; }
+        //Maximum lifetime of the entire session.
         public List<string> Roles { get; set; } = new();
 
         public List<string> Permissions { get; set; } = new();

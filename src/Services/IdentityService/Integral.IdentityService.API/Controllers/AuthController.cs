@@ -22,16 +22,28 @@ namespace Integral.IdentityService.API.Controllers
 
         private readonly IValidator<LoginRequest> _loginValidator;
 
+        private readonly IValidator<RefreshTokenRequest>
+    _refreshTokenValidator;
+
+        private readonly IValidator<LogoutRequest>
+            _logoutValidator;
+
+
+
         public AuthController(
-             IOrganizationRegistrationService registrationService,
-             IValidator<RegisterOrganizationRequest> validator,
-             IAuthenticationService authenticationService,
-             IValidator<LoginRequest> loginValidator)
+            IOrganizationRegistrationService registrationService,
+            IValidator<RegisterOrganizationRequest> validator,
+            IAuthenticationService authenticationService,
+            IValidator<LoginRequest> loginValidator,
+            IValidator<RefreshTokenRequest> refreshTokenValidator,
+            IValidator<LogoutRequest> logoutValidator)
         {
             _registrationService = registrationService;
             _validator = validator;
             _authenticationService = authenticationService;
             _loginValidator = loginValidator;
+            _refreshTokenValidator = refreshTokenValidator;
+            _logoutValidator = logoutValidator;
         }
 
         [HttpPost("register-organization")]
@@ -89,6 +101,63 @@ namespace Integral.IdentityService.API.Controllers
                     request, cancellationToken);
 
             return Ok(response);
+        }
+
+        [AllowAnonymous]
+        [HttpPost("refresh")] //The main purpose of this endpoint is to obtain a new access token when the existing access token has expired.
+        public async Task<IActionResult> Refresh(
+    [FromBody] RefreshTokenRequest request,
+    CancellationToken cancellationToken)
+        {
+            var validationResult =
+                await _refreshTokenValidator.ValidateAsync(
+                    request, cancellationToken);
+
+            if (!validationResult.IsValid)
+            {
+                foreach (var error in validationResult.Errors)
+                {
+                    ModelState.AddModelError(
+                        error.PropertyName,
+                        error.ErrorMessage);
+                }
+
+                return ValidationProblem(ModelState);
+            }
+
+            var response =
+                await _authenticationService.RefreshAsync(
+                    request, cancellationToken);
+
+            return Ok(response);
+        }
+
+        [AllowAnonymous]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout(
+    [FromBody] LogoutRequest request,
+    CancellationToken cancellationToken)
+        {
+            var validationResult =
+                await _logoutValidator.ValidateAsync(
+                    request, cancellationToken);
+
+            if (!validationResult.IsValid)
+            {
+                foreach (var error in validationResult.Errors)
+                {
+                    ModelState.AddModelError(
+                        error.PropertyName,
+                        error.ErrorMessage);
+                }
+
+                return ValidationProblem(ModelState);
+            }
+
+            await _authenticationService.LogoutAsync(
+                request, cancellationToken);
+
+            return NoContent();
         }
     }
 }
