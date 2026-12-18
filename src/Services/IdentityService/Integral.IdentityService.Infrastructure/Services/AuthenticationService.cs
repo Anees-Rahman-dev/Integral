@@ -13,14 +13,14 @@ namespace Integral.IdentityService.Infrastructure.Services
 {
     public class AuthenticationService : IAuthenticationService
     {
-        private readonly IdentityDbContext _context;
+        private readonly IdentityAuthenticationDbContext _context;
         private readonly IPasswordHasher _passwordHasher;
         private readonly IJwtTokenService _jwtTokenService;
         private readonly IRefreshTokenService _refreshTokenService;
         private readonly JwtSettings _jwtSettings;
 
         public AuthenticationService(
-            IdentityDbContext context,
+            IdentityAuthenticationDbContext context,
             IPasswordHasher passwordHasher,
             IJwtTokenService jwtTokenService,
             IRefreshTokenService refreshTokenService,

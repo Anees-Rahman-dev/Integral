@@ -1,0 +1,12 @@
+﻿namespace Integral.IdentityService.Application.DTOs
+{
+    public sealed class RoleResponse
+    {
+        public Guid Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public List<PermissionResponse> Permissions { get; set; }
+            = new();
+    }
+}

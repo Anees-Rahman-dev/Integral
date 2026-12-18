@@ -14,11 +14,12 @@ namespace Integral.IdentityService.Infrastructure.Services
     public class OrganizationRegistrationService
         : IOrganizationRegistrationService
     {
-        private readonly IdentityDbContext _context;
+        private readonly IdentityAuthenticationDbContext _context;
+
         private readonly IPasswordHasher _passwordHasher;
 
         public OrganizationRegistrationService(
-            IdentityDbContext context,
+            IdentityAuthenticationDbContext context,
             IPasswordHasher passwordHasher)
         {
             _context = context;

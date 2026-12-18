@@ -12,6 +12,9 @@ using Serilog;
 using Serilog.Events;
 using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Authorization;
+using Integral.IdentityService.API.Authorization;
+using Integral.IdentityService.API.Services;
+using Integral.IdentityService.Application.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -124,6 +127,25 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+builder.Services.AddSingleton< ////Does not store request-specific information
+    IAuthorizationPolicyProvider,
+    PermissionPolicyProvider>(); 
+
+builder.Services.AddSingleton< //Stateless permission evaluation
+    IAuthorizationHandler,
+    PermissionAuthorizationHandler>();
+
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped< //Associated with the current HTTP request
+    ICurrentUserContext,
+    CurrentUserContext>();
+
+builder.Services.AddScoped<ITenantContext>(provider => //Reuses the current user context
+    provider.GetRequiredService<ICurrentUserContext>());
+
+
 
 var app = builder.Build();
 

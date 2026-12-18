@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-
+using Integral.IdentityService.Domain.Common;
 namespace Integral.IdentityService.Domain.Entities
 {
     public class RolePermission

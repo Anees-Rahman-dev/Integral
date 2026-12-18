@@ -24,6 +24,9 @@ namespace Integral.IdentityService.Infrastructure.Configurations
             services.AddDbContext<IdentityDbContext>(options =>
                 options.UseNpgsql(connectionString));
 
+            services.AddDbContext<IdentityAuthenticationDbContext>(
+                options => options.UseNpgsql(connectionString));
+
             services.AddScoped<IPasswordHasher, PasswordHasherService>();
 
             services.AddScoped<IOrganizationRegistrationService, OrganizationRegistrationService>();
@@ -56,6 +59,15 @@ namespace Integral.IdentityService.Infrastructure.Configurations
             services.AddScoped<IAuthenticationService, AuthenticationService>();
 
             services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+
+            services.AddScoped<IUserManagementService,UserManagementService>();
+
+            services.AddScoped<ManagementAccessGuard>();
+
+            services.AddScoped<IRoleManagementService,RoleManagementService>();
+
+
+
             return services;
         }
     }

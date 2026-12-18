@@ -1,4 +1,4 @@
-﻿using Integral.IdentityService.Domain.Entities;
+﻿using Integral.IdentityService.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,22 +7,35 @@ namespace Integral.IdentityService.API.Controllers
     [ApiController]
     [Route("api/profile")]
     [Authorize]
-    public class ProfileController : ControllerBase
+    public sealed class ProfileController : ControllerBase
     {
-        [HttpGet("me")]
-        public IActionResult GetProfile()
+        private readonly ICurrentUserContext _currentUser;
+
+        public ProfileController(
+            ICurrentUserContext currentUser)
         {
+            _currentUser = currentUser;
+        }
+
+        [HttpGet("me")]
+        public IActionResult GetMe()
+        {
+            if (_currentUser.UserId is null ||
+                _currentUser.UserId == Guid.Empty ||
+                _currentUser.TenantId is null ||
+                _currentUser.TenantId == Guid.Empty)
+            {
+                return Forbid();
+            }
+
             return Ok(new
             {
-                Message = "Authentication successful",
-
-                Claims = User.Claims.Select(claim => new
-                {
-                    claim.Type,
-                    claim.Value
-                })
+                _currentUser.UserId,
+                _currentUser.TenantId,
+                _currentUser.Email,
+                _currentUser.Roles,
+                _currentUser.Permissions
             });
         }
     }
-    //This is a temporary development endpoint for inspecting the authenticated user's claims. We will later replace it with a proper profile response rather than exposing every claim.
 }

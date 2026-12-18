@@ -53,6 +53,10 @@ namespace Integral.IdentityService.API.Middlewares
                     InvalidRefreshTokenException =>
                         StatusCodes.Status401Unauthorized,
 
+                    // NEW: Handles insufficient permissions.
+                    ForbiddenException =>
+                        StatusCodes.Status403Forbidden,
+
                     ConflictException =>
                         StatusCodes.Status409Conflict,
 
@@ -87,6 +91,10 @@ namespace Integral.IdentityService.API.Middlewares
                     Title = statusCode switch
                     {
                         401 => "Unauthorized",
+
+                        // NEW: Error title for forbidden requests.
+                        403 => "Forbidden",
+
                         409 => "Conflict",
                         404 => "Resource not found",
                         _ => "Internal server error"
@@ -94,7 +102,6 @@ namespace Integral.IdentityService.API.Middlewares
 
                     // Hides internal server error details from the client
                     // to prevent exposing sensitive implementation information.
-
                     Detail = statusCode switch
                     {
                         500 => "An unexpected error occurred.",
